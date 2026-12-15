@@ -53,6 +53,12 @@ public final class IOExceptionSupport {
             " larger than max allowed " + toHumanReadableSizeString(maxSize));
     }
 
+    public static IOException createFrameSizeBufferException(int bufferSize, long frameSize) {
+        return new IOException("Estimated allocated buffer size of "
+          + toHumanReadableSizeString(bufferSize) + " is larger than frame size of "
+          + toHumanReadableSizeString(frameSize));
+    }
+
     private static String toHumanReadableSizeString(final int size) {
         return toHumanReadableSizeString(BigInteger.valueOf(size));
     }

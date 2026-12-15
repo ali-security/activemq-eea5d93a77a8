@@ -21,13 +21,13 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import org.apache.activemq.util.ByteSequence;
 import org.junit.runner.RunWith;
 import org.junit.runners.Parameterized;
 import org.junit.runners.Parameterized.Parameters;
 
 /**
- * Test that Openwire marshalling for legacy versions will validate Throwable types during
- * unmarshalling commands that contain a Throwable
+ * Test that Openwire marshalling for legacy versions will validate certain commands correctly
  */
 @RunWith(Parameterized.class)
 public class OpenWireLegacyValidationTest extends OpenWireValidationTest {
@@ -123,6 +123,216 @@ public class OpenWireLegacyValidationTest extends OpenWireValidationTest {
                 };
             default:
                 throw new IllegalArgumentException("Unknown openwire version of " + version);
+        }
+    }
+
+    protected DataStreamMarshaller getWireFormatInfoMarshaller() {
+        switch (version) {
+            case 2:
+                return new org.apache.activemq.openwire.v2.WireFormatInfoMarshaller() {
+                    @Override
+                    protected void tightMarshalByteSequence2(ByteSequence data, DataOutput dataOut,
+                        BooleanStream bs) throws IOException {
+                        badTightMarshalByteSequence(data, dataOut, bs);
+                    }
+
+                    @Override
+                    protected void looseMarshalByteSequence(OpenWireFormat wireFormat, ByteSequence data,
+                        DataOutput dataOut) throws IOException {
+                        badLooseMarshalByteSequence(data, dataOut);
+                    }
+                };
+            case 3:
+                return new org.apache.activemq.openwire.v3.WireFormatInfoMarshaller() {
+                    @Override
+                    protected void tightMarshalByteSequence2(ByteSequence data, DataOutput dataOut,
+                        BooleanStream bs) throws IOException {
+                        badTightMarshalByteSequence(data, dataOut, bs);
+                    }
+
+                    @Override
+                    protected void looseMarshalByteSequence(OpenWireFormat wireFormat, ByteSequence data,
+                        DataOutput dataOut) throws IOException {
+                        badLooseMarshalByteSequence(data, dataOut);
+                    }
+                };
+            case 4:
+                return new org.apache.activemq.openwire.v4.WireFormatInfoMarshaller() {
+                    @Override
+                    protected void tightMarshalByteSequence2(ByteSequence data, DataOutput dataOut,
+                        BooleanStream bs) throws IOException {
+                        badTightMarshalByteSequence(data, dataOut, bs);
+                    }
+
+                    @Override
+                    protected void looseMarshalByteSequence(OpenWireFormat wireFormat, ByteSequence data,
+                        DataOutput dataOut) throws IOException {
+                        badLooseMarshalByteSequence(data, dataOut);
+                    }
+                };
+            case 5:
+                return new org.apache.activemq.openwire.v5.WireFormatInfoMarshaller() {
+                    @Override
+                    protected void tightMarshalByteSequence2(ByteSequence data, DataOutput dataOut,
+                        BooleanStream bs) throws IOException {
+                        badTightMarshalByteSequence(data, dataOut, bs);
+                    }
+
+                    @Override
+                    protected void looseMarshalByteSequence(OpenWireFormat wireFormat, ByteSequence data,
+                        DataOutput dataOut) throws IOException {
+                        badLooseMarshalByteSequence(data, dataOut);
+                    }
+                };
+            case 6:
+                return new org.apache.activemq.openwire.v6.WireFormatInfoMarshaller() {
+                    @Override
+                    protected void tightMarshalByteSequence2(ByteSequence data, DataOutput dataOut,
+                        BooleanStream bs) throws IOException {
+                        badTightMarshalByteSequence(data, dataOut, bs);
+                    }
+
+                    @Override
+                    protected void looseMarshalByteSequence(OpenWireFormat wireFormat, ByteSequence data,
+                        DataOutput dataOut) throws IOException {
+                        badLooseMarshalByteSequence(data, dataOut);
+                    }
+                };
+            case 7:
+                return new org.apache.activemq.openwire.v7.WireFormatInfoMarshaller() {
+                    @Override
+                    protected void tightMarshalByteSequence2(ByteSequence data, DataOutput dataOut,
+                        BooleanStream bs) throws IOException {
+                        badTightMarshalByteSequence(data, dataOut, bs);
+                    }
+
+                    @Override
+                    protected void looseMarshalByteSequence(OpenWireFormat wireFormat, ByteSequence data,
+                        DataOutput dataOut) throws IOException {
+                        badLooseMarshalByteSequence(data, dataOut);
+                    }
+                };
+            case 8:
+                return new org.apache.activemq.openwire.v8.WireFormatInfoMarshaller() {
+                    @Override
+                    protected void tightMarshalByteSequence2(ByteSequence data, DataOutput dataOut,
+                        BooleanStream bs) throws IOException {
+                        badTightMarshalByteSequence(data, dataOut, bs);
+                    }
+
+                    @Override
+                    protected void looseMarshalByteSequence(OpenWireFormat wireFormat, ByteSequence data,
+                        DataOutput dataOut) throws IOException {
+                        badLooseMarshalByteSequence(data, dataOut);
+                    }
+                };
+            default:
+                throw new IllegalArgumentException("Unknown OpenWire version of " + version);
+        }
+    }
+
+    protected DataStreamMarshaller getPartialCommandMarshaller() {
+        switch (version) {
+            case 2:
+                return new org.apache.activemq.openwire.v2.PartialCommandMarshaller() {
+                    @Override
+                    protected void tightMarshalByteArray2(byte[] data, DataOutput dataOut,
+                        BooleanStream bs) throws IOException {
+                        badTightMarshalByteArray(data, dataOut, bs);
+                    }
+
+                    @Override
+                    protected void looseMarshalByteArray(OpenWireFormat wireFormat, byte[] data,
+                        DataOutput dataOut) throws IOException {
+                        badLooseMarshalByteArray(data, dataOut);
+                    }
+                };
+            case 3:
+                return new org.apache.activemq.openwire.v3.PartialCommandMarshaller() {
+                    @Override
+                    protected void tightMarshalByteArray2(byte[] data, DataOutput dataOut,
+                        BooleanStream bs) throws IOException {
+                        badTightMarshalByteArray(data, dataOut, bs);
+                    }
+
+                    @Override
+                    protected void looseMarshalByteArray(OpenWireFormat wireFormat, byte[] data,
+                        DataOutput dataOut) throws IOException {
+                        badLooseMarshalByteArray(data, dataOut);
+                    }
+                };
+            case 4:
+                return new org.apache.activemq.openwire.v4.PartialCommandMarshaller() {
+                    @Override
+                    protected void tightMarshalByteArray2(byte[] data, DataOutput dataOut,
+                        BooleanStream bs) throws IOException {
+                        badTightMarshalByteArray(data, dataOut, bs);
+                    }
+
+                    @Override
+                    protected void looseMarshalByteArray(OpenWireFormat wireFormat, byte[] data,
+                        DataOutput dataOut) throws IOException {
+                        badLooseMarshalByteArray(data, dataOut);
+                    }
+                };
+            case 5:
+                return new org.apache.activemq.openwire.v5.PartialCommandMarshaller() {
+                    @Override
+                    protected void tightMarshalByteArray2(byte[] data, DataOutput dataOut,
+                        BooleanStream bs) throws IOException {
+                        badTightMarshalByteArray(data, dataOut, bs);
+                    }
+
+                    @Override
+                    protected void looseMarshalByteArray(OpenWireFormat wireFormat, byte[] data,
+                        DataOutput dataOut) throws IOException {
+                        badLooseMarshalByteArray(data, dataOut);
+                    }
+                };
+            case 6:
+                return new org.apache.activemq.openwire.v6.PartialCommandMarshaller() {
+                    @Override
+                    protected void tightMarshalByteArray2(byte[] data, DataOutput dataOut,
+                        BooleanStream bs) throws IOException {
+                        badTightMarshalByteArray(data, dataOut, bs);
+                    }
+
+                    @Override
+                    protected void looseMarshalByteArray(OpenWireFormat wireFormat, byte[] data,
+                        DataOutput dataOut) throws IOException {
+                        badLooseMarshalByteArray(data, dataOut);
+                    }
+                };
+            case 7:
+                return new org.apache.activemq.openwire.v7.PartialCommandMarshaller() {
+                    @Override
+                    protected void tightMarshalByteArray2(byte[] data, DataOutput dataOut,
+                        BooleanStream bs) throws IOException {
+                        badTightMarshalByteArray(data, dataOut, bs);
+                    }
+
+                    @Override
+                    protected void looseMarshalByteArray(OpenWireFormat wireFormat, byte[] data,
+                        DataOutput dataOut) throws IOException {
+                        badLooseMarshalByteArray(data, dataOut);
+                    }
+                };
+            case 8:
+                return new org.apache.activemq.openwire.v8.PartialCommandMarshaller() {
+                    @Override
+                    protected void tightMarshalByteArray2(byte[] data, DataOutput dataOut,
+                        BooleanStream bs) throws IOException {
+                        badTightMarshalByteArray(data, dataOut, bs);
+                    }
+
+                    @Override
+                    protected void looseMarshalByteArray(OpenWireFormat wireFormat, byte[] data,
+                        DataOutput dataOut) throws IOException {
+                        badLooseMarshalByteArray(data, dataOut);
+                    }
+                };
+            default:
+                throw new IllegalArgumentException("Unknown OpenWire version of " + version);
         }
     }
 
