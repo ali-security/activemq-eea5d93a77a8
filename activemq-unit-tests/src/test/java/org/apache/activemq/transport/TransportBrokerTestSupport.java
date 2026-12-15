@@ -16,23 +16,49 @@
  */
 package org.apache.activemq.transport;
 
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.lang.reflect.Field;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.security.KeyStore;
 import java.util.ArrayList;
 import java.util.Iterator;
 
+import javax.net.ssl.KeyManager;
+import javax.net.ssl.KeyManagerFactory;
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.SSLEngineResult;
+import javax.net.ssl.SSLEngineResult.HandshakeStatus;
+import javax.net.ssl.SSLSocket;
 import org.apache.activemq.broker.BrokerService;
+import org.apache.activemq.broker.SslContext;
 import org.apache.activemq.broker.BrokerTest;
 import org.apache.activemq.broker.StubConnection;
+import org.apache.activemq.broker.TransportConnection;
 import org.apache.activemq.broker.TransportConnector;
+import org.apache.activemq.command.ActiveMQDestination;
+import org.apache.activemq.command.ConnectionInfo;
+import org.apache.activemq.command.ConsumerInfo;
+import org.apache.activemq.command.Message;
+import org.apache.activemq.command.ProducerInfo;
+import org.apache.activemq.command.SessionInfo;
+import org.apache.activemq.transport.nio.NIOSSLTransport;
+import org.apache.activemq.transport.tcp.TcpTransport;
+import org.apache.activemq.util.NioSslTestUtil;
+import org.apache.activemq.util.Wait;
 
 public abstract class TransportBrokerTestSupport extends BrokerTest {
 
     protected TransportConnector connector;
     private ArrayList<StubConnection> connections = new ArrayList<StubConnection>();
+    protected String enabledProtocols = null;
+
 
     @Override
     protected void setUp() throws Exception {
+        enabledProtocols = null;
         super.setUp();
     }
 
@@ -81,10 +107,105 @@ public abstract class TransportBrokerTestSupport extends BrokerTest {
         URI connectURI = new URI(actualURI.getScheme(), actualURI.getUserInfo(), bindURI.getHost(), actualURI.getPort(), actualURI.getPath(), bindURI
                 .getQuery(), bindURI.getFragment());
 
-        Transport transport = TransportFactory.connect(connectURI);
+        Transport transport = connectTransport(connectURI);
         StubConnection connection = new StubConnection(transport);
         connections.add(connection);
         return connection;
+    }
+
+
+    // When a specific protocol is requested, connect through an SSLContext created for
+    // that protocol: the JDK default client context may not enable it (for example
+    // TLSv1.3 on JDK 8 when jdk.tls.client.protocols caps the default context).
+    private Transport connectTransport(URI connectURI) throws Exception {
+        if (enabledProtocols == null) {
+            return TransportFactory.connect(connectURI);
+        }
+        SslContext previous = SslContext.getCurrentSslContext();
+        try {
+            SSLContext protocolContext = SSLContext.getInstance(enabledProtocols);
+            protocolContext.init(createDefaultKeyManagers(), null, null);
+            SslContext sslContext = new SslContext();
+            sslContext.setSSLContext(protocolContext);
+            SslContext.setCurrentSslContext(sslContext);
+            return TransportFactory.connect(connectURI);
+        } finally {
+            SslContext.setCurrentSslContext(previous);
+        }
+    }
+
+    private static KeyManager[] createDefaultKeyManagers() throws Exception {
+        String keyStorePath = System.getProperty("javax.net.ssl.keyStore");
+        if (keyStorePath == null) {
+            return null;
+        }
+        String password = System.getProperty("javax.net.ssl.keyStorePassword");
+        char[] passwordChars = password != null ? password.toCharArray() : null;
+        String type = System.getProperty("javax.net.ssl.keyStoreType", KeyStore.getDefaultType());
+        KeyStore keyStore = KeyStore.getInstance(type);
+        InputStream in = new FileInputStream(keyStorePath);
+        try {
+            keyStore.load(in, passwordChars);
+        } finally {
+            in.close();
+        }
+        KeyManagerFactory kmf = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());
+        kmf.init(keyStore, passwordChars);
+        return kmf.getKeyManagers();
+    }
+
+    protected void testSslHandshakeRenegotiation(String protocol) throws Exception {
+        this.enabledProtocols = protocol;
+
+        // Start a producer
+        StubConnection connection = createConnection();
+        ConnectionInfo connectionInfo = createConnectionInfo();
+        SessionInfo sessionInfo = createSessionInfo(connectionInfo);
+        ProducerInfo producerInfo = createProducerInfo(sessionInfo);
+        connection.send(connectionInfo);
+        connection.send(sessionInfo);
+        connection.send(producerInfo);
+
+        destination = createDestinationInfo(connection, connectionInfo, ActiveMQDestination.QUEUE_TYPE);
+
+        TcpTransport tcpTransport = connection.getTransport().narrow(TcpTransport.class);
+        Field socketField = TcpTransport.class.getDeclaredField("socket");
+        socketField.setAccessible(true);
+        SSLSocket socket = (SSLSocket) socketField.get(tcpTransport);
+        assertEquals(protocol, socket.getSession().getProtocol());
+
+        // trigger a bunch of updates (either TLSv1.2 full updates or TLSv1.3 key updates)
+        for (int i = 0; i < 10; i++) {
+            try {
+                socket.startHandshake();
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
+        }
+
+        // give some time for the handshake updates
+        Thread.sleep(100);
+
+        // check status advances if NIOSSL, then continue
+        // below to verify transports are not stuck
+        checkHandshakeStatusAdvances(socket);
+
+        // Send a message to the broker.
+        connection.send(createMessage(producerInfo, destination, deliveryMode));
+
+        // Start the consumer
+        ConsumerInfo consumerInfo = createConsumerInfo(sessionInfo, destination);
+        connection.send(consumerInfo);
+
+        // Make sure the message was delivered.
+        Message m = receiveMessage(connection);
+        assertNotNull(m);
+    }
+
+    // This only applies to NIO SSL
+    protected void checkHandshakeStatusAdvances(SSLSocket socket) throws Exception {
+        TransportConnector connector = broker.getTransportConnectorByScheme(getBindURI().getScheme());
+        NioSslTestUtil.checkHandshakeStatusAdvances(connector, socket);
     }
 
 }
