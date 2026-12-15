@@ -154,12 +154,13 @@ public class WireFormatInfoTest {
     // must be rejected before anything is allocated
     @Test
     public void testWireFormatInfoCraftedHugeLengths() throws Exception {
+        // declared lengths larger than the remaining marshalled data are rejected first
         testCraftedWireFormatInfoValidation(MarshallingSupport.BYTE_ARRAY_TYPE,
-                "Max buffer size: 512 exceeded, size: " + Integer.MAX_VALUE);
+                "Read is greater than remaining available data in the stream");
         testCraftedWireFormatInfoValidation(MarshallingSupport.STRING_TYPE,
-                "Max buffer size: 512 exceeded, size: " + Short.MAX_VALUE);
+                "Read is greater than remaining available data in the stream");
         testCraftedWireFormatInfoValidation(MarshallingSupport.BIG_STRING_TYPE,
-                "Max buffer size: 512 exceeded, size: " + Integer.MAX_VALUE);
+                "Read is greater than remaining available data in the stream");
         testCraftedWireFormatInfoValidation(MarshallingSupport.LIST_TYPE, "Max unmarshaling depth: 0 exceeded");
         testCraftedWireFormatInfoValidation(MarshallingSupport.MAP_TYPE, "Max unmarshaling depth: 0 exceeded");
     }
