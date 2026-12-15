@@ -88,7 +88,10 @@ public class SslBrokerServiceTest extends TransportBrokerTestSupport {
         try {
             makeSSLConnection(context, null, needClientAuthConnector);
             fail("expected failure on no client cert");
-        } catch (SSLException expected) {
+        } catch (SSLException | SocketException expected) {
+            // JDK 8u261+ (TLSv1.3-era JSSE) closes the socket on the failed
+            // handshake inside getSession(), so the rejection surfaces as a
+            // SocketException from startHandshake() rather than an SSLException.
             expected.printStackTrace();
         }
         // should work with regular connector
@@ -109,7 +112,9 @@ public class SslBrokerServiceTest extends TransportBrokerTestSupport {
         try {
             makeSSLConnection(context, new String[]{ "SSL_RSA_WITH_RC4_128_MD5" }, limitedCipherSuites);
             fail("expected failure on non allowed cipher suite");
-        } catch (SSLException expectedOnNotAnAvailableSuite) {
+        } catch (SSLException | SocketException expectedOnNotAnAvailableSuite) {
+            // see testNeedClientAuthReject: newer JSSE reports the rejected
+            // handshake as a SocketException.
         }
 
         // ok with the enabled one

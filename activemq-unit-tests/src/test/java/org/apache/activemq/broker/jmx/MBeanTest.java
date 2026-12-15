@@ -987,11 +987,18 @@ public class MBeanTest extends EmbeddedBrokerTestSupport {
             reader.readLine();
         }
 
-        if (connection != null) {
-            connection.close();
+        try {
+            if (connection != null) {
+                connection.close();
+                connection = null;
+            }
+        } finally {
+            // Always stop the broker: if close() throws after a failed test the
+            // broker's JMX MBeans stay registered and every later test in the
+            // JVM fails with InstanceAlreadyExistsException.
             connection = null;
+            super.tearDown();
         }
-        super.tearDown();
     }
 
     @Override
